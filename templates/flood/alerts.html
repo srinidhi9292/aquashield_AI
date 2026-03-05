@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Alerts{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🔔 Alert <span class="hl">Command Center</span></h1>
+    <p class="page-sub">SMS · PUSH NOTIFICATION · BROADCAST MANAGEMENT</p>
+  </div>
+</div>
+
+<div class="grid-6-4">
+  <!-- Send Alert Form (staff only) -->
+  {% if user.is_staff %}
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📢 Dispatch New Alert</div>
+      <span class="chip chip-pending">Admin Only</span>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Target Zone</label>
+        <select name="zone_id" class="form-control" required>
+          <option value="">-- Select Zone --</option>
+          {% for z in zones %}
+          <option value="{{ z.id }}">{{ z.name }} — {{ z.risk_level|upper }} ({{ z.risk_score }}/100)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Alert Type</label>
+        <select name="alert_type" class="form-control" required>
+          <option value="warning">⚠️ Flood Warning</option>
+          <option value="evacuation">🚨 Evacuation Order</option>
+          <option value="all_clear">✅ All Clear</option>
+          <option value="update">📢 Situation Update</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message</label>
+        <textarea name="message" class="form-control" placeholder="Alert message for residents..." required></textarea>
+      </div>
+      <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--text-mid);">
+        ⚡ This will trigger SMS + Push notifications to all registered residents in the selected zone.
+      </div>
+      <button type="submit" class="btn btn-danger w-full" style="justify-content:center;">🚨 Send Alert Now</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="card" style="display:flex;align-items:center;justify-content:center;min-height:200px;">
+    <div style="text-align:center;color:var(--text-lo);">
+      <div style="font-size:32px;margin-bottom:12px;">🔒</div>
+      <div>Only authorities can dispatch alerts.</div>
+      <div class="text-xs" style="margin-top:6px;">Contact your admin for access.</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Alert History -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📜 Alert History</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for a in alerts %}
+      <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span class="risk-badge {% if a.alert_type == 'evacuation' %}critical{% elif a.alert_type == 'warning' %}high{% elif a.alert_type == 'all_clear' %}safe{% else %}moderate{% endif %}">
+            {{ a.get_alert_type_display }}
+          </span>
+          <span class="text-mono text-xs text-lo">{{ a.sent_at|timesince }} ago</span>
+        </div>
+        <div style="font-weight:700;font-size:13px;margin-bottom:3px;">{{ a.zone.name }}</div>
+        <div style="font-size:12px;color:var(--text-mid);">{{ a.message|truncatechars:80 }}</div>
+        <div style="margin-top:6px;font-size:11px;color:var(--text-lo);font-family:var(--mono);">
+          {{ a.recipients_count }} recipients · by {{ a.sent_by.username|default:"System" }}
+        </div>
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:30px;color:var(--text-lo);">No alerts dispatched yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

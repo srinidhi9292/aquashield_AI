@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Flood Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">📋 Citizen Flood <span class="hl">Reports</span></h1>
+    <p class="page-sub">AI-VERIFIED CROWDSOURCED FLOOD DATA · CNN IMAGE ANALYSIS</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'reports_list' %}" class="btn btn-outline btn-sm {% if not status_filter %}active{% endif %}">All</a>
+    <a href="?status=pending" class="btn btn-sm" style="background:var(--warn-dim);border:1px solid rgba(255,165,0,0.3);color:var(--warn);">⏳ Pending</a>
+    <a href="?status=verified" class="btn btn-sm" style="background:var(--safe-dim);border:1px solid rgba(0,232,122,0.25);color:var(--safe);">✅ Verified</a>
+    <a href="?status=rejected" class="btn btn-sm" style="background:var(--danger-dim);border:1px solid rgba(255,60,60,0.3);color:var(--danger);">❌ Rejected</a>
+    <a href="{% url 'submit_report' %}" class="btn btn-accent">+ New Report</a>
+  </div>
+</div>
+
+<div class="card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Reporter</th>
+        <th>Zone</th>
+        <th>Description</th>
+        <th>AI Depth Est.</th>
+        <th>Report verification confidence</th>
+        <th>Status</th>
+        <th>Submitted</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in reports %}
+      <tr>
+        <td class="text-mono text-lo">{{ r.id }}</td>
+        <td class="fw-bold">{{ r.reporter.username|default:"Anonymous" }}</td>
+        <td>
+          {% if r.zone %}
+          <a href="{% url 'zone_detail' r.zone.id %}">{{ r.zone.name }}</a>
+          {% else %}—{% endif %}
+        </td>
+        <td style="max-width:220px;font-size:12px;color:var(--text-mid);">{{ r.description|truncatechars:70 }}</td>
+        <td class="text-mono">
+          {% if r.estimated_depth_cm and r.ai_confidence and r.ai_confidence > 0.20 %}
+          <span style="color:{% if r.estimated_depth_cm > 60 %}var(--danger){% elif r.estimated_depth_cm > 30 %}var(--warn){% else %}var(--text-hi){% endif %}">
+            {{ r.estimated_depth_cm }}cm
+          </span>
+          {% else %}
+          <span style="color:var(--text-lo);font-size:11px;">Negligible water<br>accumulation</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if r.ai_confidence %}
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div class="risk-bar-track" style="width:50px;">
+              <div class="risk-bar-fill {% if r.ai_confidence > 0.75 %}safe{% else %}high{% endif %}"
+                   style="width:{% widthratio r.ai_confidence 1 100 %}%;max-width:100%;"></div>
+            </div>
+            <span class="text-mono text-xs">{% widthratio r.ai_confidence 1 100 %}%</span>
+          </div>
+          {% else %}—{% endif %}
+        </td>
+        <td><span class="chip chip-{{ r.status }}">{{ r.get_status_display }}</span></td>
+        <td class="text-mono text-xs text-lo">{{ r.created_at|timesince }} ago</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" style="text-align:center;padding:30px;color:var(--text-lo);">
+          No reports found. <a href="{% url 'submit_report' %}" style="color:var(--accent);">Submit the first one →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

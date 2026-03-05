@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — AquaShield AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #020b14; --bg-card: #071828; --bg-card2: #091f33;
+  --border: #0e3550; --accent: #00c8f0; --danger: #ff3c3c;
+  --safe: #00e87a; --text-hi: #ddf0fa; --text-mid: #7db8d4;
+  --text-lo: #3a6e8a; --mono: 'Share Tech Mono', monospace;
+  --sans: 'Exo 2', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg-deep); color: var(--text-hi);
+  font-family: var(--sans); min-height: 100vh;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background: radial-gradient(ellipse 60% 40% at 20% 50%, rgba(0,200,240,0.05) 0%, transparent 60%);
+  pointer-events: none;
+}
+.login-wrap { width: 100%; max-width: 440px; z-index: 1; }
+.brand { text-align: center; margin-bottom: 28px; }
+.brand-icon {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, #00c8f0, #0057a8);
+  border-radius: 14px; display: inline-flex; align-items: center;
+  justify-content: center; font-size: 26px; margin-bottom: 12px;
+  box-shadow: 0 0 30px rgba(0,200,240,0.3);
+}
+.brand-name { font-size: 26px; font-weight: 800; letter-spacing: 2px; }
+.brand-name span { color: var(--accent); }
+.brand-sub { font-size: 11px; color: var(--text-lo); font-family: var(--mono); text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
+.card-title { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+.form-group { margin-bottom: 14px; }
+label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-mid); margin-bottom: 6px; }
+input[type="text"], input[type="password"] {
+  width: 100%; background: var(--bg-card2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; color: var(--text-hi);
+  font-family: var(--sans); font-size: 14px; outline: none; transition: border-color 0.2s;
+}
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,200,240,0.1); }
+.help-text { font-size: 11px; color: var(--text-lo); margin-top: 5px; line-height: 1.5; }
+.error-text { font-size: 11px; color: #ff7a7a; margin-top: 5px; }
+.btn { width: 100%; padding: 12px; background: var(--accent); color: #020b14; border: none; border-radius: 8px; font-family: var(--sans); font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; margin-top: 6px; }
+.btn:hover { background: #00e0ff; box-shadow: 0 0 20px rgba(0,200,240,0.3); }
+.login-link { text-align: center; margin-top: 18px; font-size: 13px; color: var(--text-lo); }
+.login-link a { color: var(--accent); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="brand">
+    <div class="brand-icon">🛡️</div>
+    <div class="brand-name">Aqua<span>Shield</span></div>
+    <div class="brand-sub">Urban Flood Intelligence System</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Create Account</div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="help-text">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<div class="error-text">⚠ {{ error }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+
+      <button type="submit" class="btn">🛡️ Create Account</button>
+    </form>
+
+    <div class="login-link">
+      Already have an account? <a href="{% url 'login' %}">Sign in →</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

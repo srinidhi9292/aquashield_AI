@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Report a Flood{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">📸 Report a <span class="hl">Flood</span></h1>
+    <p class="page-sub">AI WILL VERIFY YOUR REPORT VIA CNN IMAGE ANALYSIS</p>
+  </div>
+</div>
+
+<div style="max-width:600px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📍 Flood Report Submission</div>
+      <div class="card-label">AI Verified · Anonymous OK</div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Zone / Area</label>
+        <select name="zone_id" class="form-control">
+          <option value="">-- Select Nearest Zone --</option>
+          {% for z in zones %}
+          <option value="{{ z.id }}">{{ z.name }} (Risk: {{ z.risk_score }}/100)</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Latitude</label>
+          <input type="number" name="latitude" class="form-control" step="0.00001" placeholder="e.g. 19.0422" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Longitude</label>
+          <input type="number" name="longitude" class="form-control" step="0.00001" placeholder="e.g. 72.8563" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Flood Description</label>
+        <textarea name="description" class="form-control" placeholder="Describe what you see — water depth, streets affected, trapped residents..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Upload Photo (Optional — AI will estimate water depth)</label>
+        <input type="file" name="photo" class="form-control" accept="image/*">
+        <div class="text-xs text-lo" style="margin-top:6px;">CNN model will analyze the image and verify the report automatically.</div>
+      </div>
+
+      <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:20px;">
+        <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:8px;">⚡ What happens next?</div>
+        <div style="font-size:12px;color:var(--text-mid);line-height:1.8;">
+          1. Your report is sent to the AI verification pipeline<br>
+          2. CNN analyzes the photo and estimates water depth<br>
+          3. Report is cross-referenced with sensor data<br>
+          4. If verified, the zone risk score updates in real-time<br>
+          5. Authorities are notified automatically
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button type="submit" class="btn btn-accent">🚨 Submit Report</button>
+        <a href="{% url 'reports_list' %}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Auto-fill coordinates with geolocation
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.querySelector('[name=latitude]').value = pos.coords.latitude.toFixed(5);
+    document.querySelector('[name=longitude]').value = pos.coords.longitude.toFixed(5);
+  });
+}
+</script>
+{% endblock %}

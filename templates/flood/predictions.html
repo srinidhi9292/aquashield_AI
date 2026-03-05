@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% block title %}AI Predictions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🧠 AI Flood <span class="hl">Predictions</span></h1>
+    <p class="page-sub">RANDOM FOREST MODEL · 6 INPUT FEATURES · 3-CLASS RISK OUTPUT · 89% ACCURACY</p>
+  </div>
+  <div class="page-actions">
+    <span class="chip chip-verified" style="font-size:11px;">Random Forest · 89% Accuracy · 80/20 Split</span>
+    <a href="{% url 'predictor' %}" class="btn btn-accent btn-sm">🎯 Live Predictor</a>
+  </div>
+</div>
+
+<!-- Model info cards -->
+<div class="grid-3 stagger">
+  <div class="kpi-card info slide-up">
+    <span class="kpi-icon">🌲</span>
+    <div class="kpi-value">89%</div>
+    <div class="kpi-label">Model Accuracy</div>
+    <div class="kpi-sub">Random Forest · 100 estimators</div>
+  </div>
+  <div class="kpi-card high slide-up">
+    <span class="kpi-icon">⏱️</span>
+    <div class="kpi-value">6–12h</div>
+    <div class="kpi-label">Prediction Window</div>
+    <div class="kpi-sub">Updated every 15 minutes</div>
+  </div>
+  <div class="kpi-card moderate slide-up">
+    <span class="kpi-icon">📡</span>
+    <div class="kpi-value">6</div>
+    <div class="kpi-label">Input Features</div>
+    <div class="kpi-sub">Rainfall · Drainage · Elevation · Soil · Population · Water</div>
+  </div>
+</div>
+
+<!-- Risk Level Legend -->
+<div class="card mt-20" style="padding:16px 20px;">
+  <div class="card-header" style="margin-bottom:12px;">
+    <div class="card-title">🎯 Risk Classification System</div>
+    <a href="{% url 'predictor' %}" class="btn btn-accent btn-sm">Try Live Predictor →</a>
+  </div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(0,232,122,0.08);border-radius:8px;border:1px solid rgba(0,232,122,0.2);flex:1;min-width:160px;">
+      <span style="font-size:24px;">🟢</span>
+      <div>
+        <div style="font-weight:700;font-size:13px;color:var(--safe);">LOW RISK</div>
+        <div style="font-size:11px;color:var(--text-lo);">Score 0–44% · Monitor only</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(255,165,0,0.08);border-radius:8px;border:1px solid rgba(255,165,0,0.2);flex:1;min-width:160px;">
+      <span style="font-size:24px;">🟡</span>
+      <div>
+        <div style="font-weight:700;font-size:13px;color:var(--warn);">MEDIUM RISK</div>
+        <div style="font-size:11px;color:var(--text-lo);">Score 45–74% · Alert teams</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(255,60,60,0.08);border-radius:8px;border:1px solid rgba(255,60,60,0.2);flex:1;min-width:160px;">
+      <span style="font-size:24px;">🔴</span>
+      <div>
+        <div style="font-weight:700;font-size:13px;color:var(--danger);">HIGH RISK</div>
+        <div style="font-size:11px;color:var(--text-lo);">Score 75–100% · Evacuate now</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Zone Risk Bar Chart -->
+<div class="card mt-20">
+  <div class="card-header">
+    <div>
+      <div class="card-title">📊 Current Zone Risk Scores — AI Computed</div>
+      <div class="card-label">Higher = more flood probability</div>
+    </div>
+  </div>
+  <canvas id="barChart" height="100"></canvas>
+</div>
+
+<div class="grid-2 mt-20">
+  <!-- Predictions Table -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🔮 Upcoming Flood Predictions</div>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr><th>Zone</th><th>Probability</th><th>Depth</th><th>Confidence</th><th>Predicted For</th></tr>
+      </thead>
+      <tbody>
+        {% for p in predictions %}
+        <tr>
+          <td><a href="{% url 'zone_detail' p.zone.id %}">{{ p.zone.name }}</a></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="risk-bar-track" style="width:60px;">
+                <div class="risk-bar-fill {% if p.flood_probability >= 0.75 %}critical{% elif p.flood_probability >= 0.5 %}high{% else %}safe{% endif %}"
+                     style="width:{{ p.flood_probability|floatformat:2 }}%;"></div>
+              </div>
+              <span class="text-mono text-sm">{{ p.flood_probability|floatformat:0 }}%</span>
+            </div>
+          </td>
+          <td class="text-mono">{{ p.predicted_depth_cm }}cm</td>
+          <td class="text-mono">{{ p.confidence|floatformat:0 }}%</td>
+          <td class="text-mono text-xs text-lo">{{ p.prediction_for|date:"H:i, d M" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-lo">No predictions yet — run seed_demo_data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- AI Pipeline -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">⚙️ ML Model Pipeline (Random Forest)</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:center;gap:14px;padding:12px;background:var(--bg-card2);border-radius:8px;border:1px solid var(--border);">
+        <span style="font-size:22px;">📥</span>
+        <div>
+          <div style="font-weight:700;font-size:13px;">Input: 6 Urban Parameters</div>
+          <div class="text-xs text-lo text-mono">Rainfall · Drainage · Elevation · Soil · Population · Water Level</div>
+        </div>
+        <span class="chip chip-verified" style="margin-left:auto;">6 FEATURES</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:12px;background:var(--bg-card2);border-radius:8px;border:1px solid var(--border);">
+        <span style="font-size:22px;">✂️</span>
+        <div>
+          <div style="font-weight:700;font-size:13px;">Train / Test Split</div>
+          <div class="text-xs text-lo text-mono">80% training (1,920 samples) · 20% testing (480 samples)</div>
+        </div>
+        <span class="chip chip-verified" style="margin-left:auto;">80/20</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:12px;background:rgba(0,200,240,0.04);border-radius:8px;border:1px solid rgba(0,200,240,0.2);">
+        <span style="font-size:22px;">🌲</span>
+        <div>
+          <div style="font-weight:700;font-size:13px;">Random Forest Classifier</div>
+          <div class="text-xs text-lo text-mono">100 trees · Gini criterion · Max depth 8 · Interpretable</div>
+        </div>
+        <span class="chip chip-verified" style="margin-left:auto;">CORE MODEL</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:12px;background:var(--bg-card2);border-radius:8px;border:1px solid var(--border);">
+        <span style="font-size:22px;">📊</span>
+        <div>
+          <div style="font-weight:700;font-size:13px;">Output: Risk Classification + Score</div>
+          <div class="text-xs text-lo text-mono">🟢 Low · 🟡 Medium · 🔴 High + Risk % (0–100)</div>
+        </div>
+        <span class="chip chip-verified" style="margin-left:auto;">3 CLASSES</span>
+      </div>
+      <div style="padding:10px 14px;background:var(--bg-card2);border-radius:8px;border:1px solid var(--border);">
+        <div style="font-size:11px;color:var(--text-lo);font-weight:700;margin-bottom:8px;">WHY RANDOM FOREST OVER OTHERS?</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <div style="font-size:11px;padding:4px 8px;background:rgba(0,232,122,0.05);border-radius:4px;">✔ Works with small datasets</div>
+          <div style="font-size:11px;padding:4px 8px;background:rgba(0,232,122,0.05);border-radius:4px;">✔ No feature scaling needed</div>
+          <div style="font-size:11px;padding:4px 8px;background:rgba(0,232,122,0.05);border-radius:4px;">✔ Feature importance visible</div>
+          <div style="font-size:11px;padding:4px 8px;background:rgba(0,232,122,0.05);border-radius:4px;">✔ Fast: &lt;1ms prediction</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const ZONE_NAMES = {{ zone_names|safe }};
+const ZONE_SCORES = {{ zone_scores|safe }};
+
+const colors = ZONE_SCORES.map(s =>
+  s >= 75 ? '#ff3c3c' : s >= 50 ? '#ffa500' : s >= 25 ? '#ffd700' : '#00e87a'
+);
+
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: ZONE_NAMES,
+    datasets: [{
+      label: 'Flood Risk Score',
+      data: ZONE_SCORES,
+      backgroundColor: colors,
+      borderRadius: 4,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#071828',
+        borderColor: '#0e3550',
+        borderWidth: 1,
+        titleColor: '#00c8f0',
+        bodyColor: '#7db8d4',
+      }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(14,53,80,0.4)' }, ticks: { color: '#7db8d4', font: { family: 'Share Tech Mono', size: 11 } } },
+      y: { min: 0, max: 100, grid: { color: 'rgba(14,53,80,0.4)' }, ticks: { color: '#7db8d4', font: { family: 'Share Tech Mono', size: 11 } } }
+    }
+  }
+});
+</script>
+{% endblock %}

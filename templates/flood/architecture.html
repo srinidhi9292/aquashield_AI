@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+{% block title %}AquaShield Architecture{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🏗️ System <span class="hl">Architecture</span></h1>
+    <p class="page-sub">HOW AQUASHIELD WORKS · DATA PIPELINE · USE CASES · FUTURE SCOPE</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'predictor' %}" class="btn btn-accent">🤖 Try Predictor</a>
+  </div>
+</div>
+
+<!-- Architecture Diagram -->
+<div class="card mt-0">
+  <div class="card-header">
+    <div>
+      <div class="card-title">⚙️ End-to-End Architecture Diagram</div>
+      <div class="card-label">Data flow from raw inputs → AI model → actionable output</div>
+    </div>
+    <span class="chip chip-verified">v1.0</span>
+  </div>
+
+  <div class="arch-diagram">
+    <!-- Row 1: Inputs -->
+    <div class="arch-row">
+      <div class="arch-title">LAYER 1 — DATA INPUTS</div>
+      <div class="arch-nodes">
+        <div class="arch-node input">
+          <span style="font-size:24px;">🌧️</span>
+          <div class="an-label">Rainfall (mm/hr)</div>
+          <div class="an-sub">Weather Station / API</div>
+        </div>
+        <div class="arch-node input">
+          <span style="font-size:24px;">🏙️</span>
+          <div class="an-label">Drainage Capacity</div>
+          <div class="an-sub">Municipal GIS Data</div>
+        </div>
+        <div class="arch-node input">
+          <span style="font-size:24px;">⛰️</span>
+          <div class="an-label">Elevation Map</div>
+          <div class="an-sub">SRTM / LIDAR Data</div>
+        </div>
+        <div class="arch-node input">
+          <span style="font-size:24px;">🌱</span>
+          <div class="an-label">Soil Permeability</div>
+          <div class="an-sub">Land Cover / NDVI</div>
+        </div>
+        <div class="arch-node input">
+          <span style="font-size:24px;">👥</span>
+          <div class="an-label">Population Density</div>
+          <div class="an-sub">Census / Grid Data</div>
+        </div>
+        <div class="arch-node input">
+          <span style="font-size:24px;">💧</span>
+          <div class="an-label">Water Level Sensor</div>
+          <div class="an-sub">IoT Flood Gauges</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">↓</div>
+
+    <!-- Row 2: Preprocessing -->
+    <div class="arch-row">
+      <div class="arch-title">LAYER 2 — DATA PREPROCESSING</div>
+      <div class="arch-nodes" style="justify-content:center;gap:16px;">
+        <div class="arch-node process">
+          <span style="font-size:20px;">🧹</span>
+          <div class="an-label">Normalization</div>
+          <div class="an-sub">Min-Max Scaling</div>
+        </div>
+        <div class="arch-node process">
+          <span style="font-size:20px;">🔗</span>
+          <div class="an-label">Feature Engineering</div>
+          <div class="an-sub">Composite risk indices</div>
+        </div>
+        <div class="arch-node process">
+          <span style="font-size:20px;">🕳️</span>
+          <div class="an-label">Missing Value Handling</div>
+          <div class="an-sub">Median imputation</div>
+        </div>
+        <div class="arch-node process">
+          <span style="font-size:20px;">✂️</span>
+          <div class="an-label">Train/Test Split</div>
+          <div class="an-sub">80% train · 20% test</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">↓</div>
+
+    <!-- Row 3: ML Model -->
+    <div class="arch-row" style="background:rgba(0,200,240,0.04);border:1px solid rgba(0,200,240,0.15);">
+      <div class="arch-title" style="color:var(--accent);">LAYER 3 — AI / ML MODEL (CORE ENGINE)</div>
+      <div class="arch-nodes" style="justify-content:center;gap:20px;">
+        <div class="arch-node model" style="min-width:160px;">
+          <span style="font-size:26px;">🌲</span>
+          <div class="an-label" style="font-size:14px;font-weight:800;">Random Forest</div>
+          <div class="an-sub">100 Decision Trees</div>
+          <div class="an-sub">Gini Impurity Criterion</div>
+          <div style="margin-top:8px;padding:4px 8px;background:rgba(0,232,122,0.12);border-radius:4px;font-size:10px;color:var(--safe);">89% ACCURACY</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-self:center;">
+          <div style="padding:6px 12px;background:var(--bg-card2);border-radius:6px;font-size:11px;text-align:center;">
+            <span style="color:var(--text-lo);">Precision: </span><span style="color:var(--accent);font-weight:700;">87%</span>
+          </div>
+          <div style="padding:6px 12px;background:var(--bg-card2);border-radius:6px;font-size:11px;text-align:center;">
+            <span style="color:var(--text-lo);">Recall: </span><span style="color:var(--warn);font-weight:700;">91%</span>
+          </div>
+          <div style="padding:6px 12px;background:var(--bg-card2);border-radius:6px;font-size:11px;text-align:center;">
+            <span style="color:var(--text-lo);">F1-Score: </span><span style="color:var(--safe);font-weight:700;">89%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">↓</div>
+
+    <!-- Row 4: Risk Classification -->
+    <div class="arch-row">
+      <div class="arch-title">LAYER 4 — RISK CLASSIFICATION OUTPUT</div>
+      <div class="arch-nodes" style="justify-content:center;">
+        <div class="arch-node output" style="border-color:var(--safe);">
+          <span style="font-size:28px;">🟢</span>
+          <div class="an-label" style="color:var(--safe);">LOW RISK</div>
+          <div class="an-sub">Score: 0–44%</div>
+        </div>
+        <div class="arch-node output" style="border-color:var(--warn);">
+          <span style="font-size:28px;">🟡</span>
+          <div class="an-label" style="color:var(--warn);">MEDIUM RISK</div>
+          <div class="an-sub">Score: 45–74%</div>
+        </div>
+        <div class="arch-node output" style="border-color:var(--danger);">
+          <span style="font-size:28px;">🔴</span>
+          <div class="an-label" style="color:var(--danger);">HIGH RISK</div>
+          <div class="an-sub">Score: 75–100%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-arrow">↓</div>
+
+    <!-- Row 5: Dashboard -->
+    <div class="arch-row">
+      <div class="arch-title">LAYER 5 — DASHBOARD & ALERTS</div>
+      <div class="arch-nodes" style="justify-content:center;gap:16px;">
+        <div class="arch-node dash">
+          <span style="font-size:22px;">📊</span>
+          <div class="an-label">Risk Dashboard</div>
+          <div class="an-sub">Live zone monitoring</div>
+        </div>
+        <div class="arch-node dash">
+          <span style="font-size:22px;">🗺️</span>
+          <div class="an-label">Flood Map</div>
+          <div class="an-sub">Visual heatmap</div>
+        </div>
+        <div class="arch-node dash">
+          <span style="font-size:22px;">🔔</span>
+          <div class="an-label">Early Warnings</div>
+          <div class="an-sub">SMS / Push alerts</div>
+        </div>
+        <div class="arch-node dash">
+          <span style="font-size:22px;">📱</span>
+          <div class="an-label">Public Interface</div>
+          <div class="an-sub">Citizen reporting</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Use Cases + Limitations -->
+<div class="grid-2 mt-20">
+  <!-- Real World Use Cases -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🏛️ Real-World Use Cases</div>
+      <div class="card-label">Who benefits from AquaShield?</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
+      <div class="usecase-card" style="border-left-color:#00c8f0;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+          <span style="font-size:24px;">🏙️</span>
+          <div>
+            <div style="font-weight:700;font-size:14px;">Municipal Corporations</div>
+            <div style="font-size:11px;color:var(--text-lo);">BBMP, MCGM, GHMC — Urban civic bodies</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-mid);line-height:1.6;">Pre-position pumps, crews & equipment before floods hit. Save ₹Cr in emergency response costs by acting early instead of reacting late.</div>
+      </div>
+
+      <div class="usecase-card" style="border-left-color:#00e87a;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+          <span style="font-size:24px;">🌆</span>
+          <div>
+            <div style="font-weight:700;font-size:14px;">Smart City Projects</div>
+            <div style="font-size:11px;color:var(--text-lo);">MoHUA Smart Cities Mission</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-mid);line-height:1.6;">Integrate with existing ICCC (Integrated Command & Control Centers). Feed live flood predictions directly into city dashboards.</div>
+      </div>
+
+      <div class="usecase-card" style="border-left-color:#ffa500;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+          <span style="font-size:24px;">🚨</span>
+          <div>
+            <div style="font-weight:700;font-size:14px;">Disaster Management Authorities</div>
+            <div style="font-size:11px;color:var(--text-lo);">NDMA, SDMA, District Collectors</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-mid);line-height:1.6;">6–12 hour advance warnings allow evacuation of low-lying areas, saving lives. Move from reactive disaster response to proactive prevention.</div>
+      </div>
+
+      <div class="usecase-card" style="border-left-color:#a78bfa;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+          <span style="font-size:24px;">🏠</span>
+          <div>
+            <div style="font-weight:700;font-size:14px;">General Public</div>
+            <div style="font-size:11px;color:var(--text-lo);">Residents of flood-prone urban areas</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-mid);line-height:1.6;">Know your area's flood risk in real time. Receive SMS alerts before floods. Plan commutes & protect property proactively.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Limitations + Future Scope -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚠️ Current Limitations</div>
+        <div class="card-label">Honest assessment of v1.0</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(255,60,60,0.05);border-radius:6px;border:1px solid rgba(255,60,60,0.1);">
+          <span style="font-size:18px;flex-shrink:0;">🛰️</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text-hi);">No Real-Time Satellite Integration</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">Satellite features manually converted to numeric; not live imagery processing</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(255,60,60,0.05);border-radius:6px;border:1px solid rgba(255,60,60,0.1);">
+          <span style="font-size:18px;flex-shrink:0;">📂</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text-hi);">Limited Historical Dataset</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">Trained on 2,400 synthetic + augmented records; not city-specific real data</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(255,60,60,0.05);border-radius:6px;border:1px solid rgba(255,60,60,0.1);">
+          <span style="font-size:18px;flex-shrink:0;">📡</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text-hi);">No Live Weather API Connected</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">Rainfall data simulated; real IMD / OpenWeather API not yet integrated</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(255,60,60,0.05);border-radius:6px;border:1px solid rgba(255,60,60,0.1);">
+          <span style="font-size:18px;flex-shrink:0;">📱</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text-hi);">No Mobile App / SMS Gateway</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">Alert system is web-only; Twilio/WhatsApp integration not implemented</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🚀 Future Scope</div>
+        <div class="card-label">Roadmap for AquaShield v2.0</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(0,232,122,0.05);border-radius:6px;border:1px solid rgba(0,232,122,0.12);">
+          <span style="font-size:18px;flex-shrink:0;">📡</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--safe);">Live Weather API Integration</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">IMD, OpenWeather, Weatherstack — real-time rainfall & forecast data</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(0,232,122,0.05);border-radius:6px;border:1px solid rgba(0,232,122,0.12);">
+          <span style="font-size:18px;flex-shrink:0;">🛰️</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--safe);">Satellite Image Processing</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">Sentinel-2 / MODIS flood detection using CNN segmentation models</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(0,232,122,0.05);border-radius:6px;border:1px solid rgba(0,232,122,0.12);">
+          <span style="font-size:18px;flex-shrink:0;">🗺️</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--safe);">City-Wide Flood Risk Maps</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">Ward-level granular maps for Chennai, Mumbai, Hyderabad, Bengaluru</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(0,232,122,0.05);border-radius:6px;border:1px solid rgba(0,232,122,0.12);">
+          <span style="font-size:18px;flex-shrink:0;">📲</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--safe);">Mobile Alert System</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">WhatsApp + SMS broadcast, Android app with push notifications</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;padding:10px 12px;background:rgba(0,232,122,0.05);border-radius:6px;border:1px solid rgba(0,232,122,0.12);">
+          <span style="font-size:18px;flex-shrink:0;">🧠</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--safe);">Deep Learning Upgrade</div>
+            <div style="font-size:11px;color:var(--text-lo);margin-top:2px;">LSTM time-series model for 24-48hr prediction horizon with higher accuracy</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.arch-diagram { display:flex;flex-direction:column;gap:0;margin-top:20px; }
+.arch-row { padding:20px;border:1px solid var(--border);border-radius:8px;margin-bottom:0;background:var(--bg-card2); }
+.arch-title { font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--text-lo);margin-bottom:14px;font-weight:700; }
+.arch-nodes { display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-start; }
+.arch-node { display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);min-width:100px;flex:1;gap:4px; }
+.arch-node.input  { border-color:rgba(0,200,240,0.25); }
+.arch-node.process{ border-color:rgba(255,165,0,0.25); }
+.arch-node.model  { border-color:var(--accent);box-shadow:0 0 20px rgba(0,200,240,0.1); }
+.arch-node.output { }
+.arch-node.dash   { border-color:rgba(0,232,122,0.2); }
+.an-label { font-size:12px;font-weight:700;color:var(--text-hi);margin-top:4px; }
+.an-sub   { font-size:10px;color:var(--text-lo); }
+.arch-arrow { text-align:center;font-size:24px;color:var(--accent);padding:6px 0;line-height:1; }
+.usecase-card { padding:14px;border-radius:8px;background:var(--bg-card2);border:1px solid var(--border);border-left:3px solid var(--accent); }
+</style>
+{% endblock %}

@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+{% block title %}Live Flood Map{% endblock %}
+
+{% block extra_head %}
+<style>
+#map-container {
+  position: relative;
+  height: calc(100vh - 56px - 48px - 100px);
+  min-height: 480px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+#flood-map { height: 100%; width: 100%; }
+
+.map-controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.map-legend {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 4px;
+}
+
+.zone-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(4,15,28,0.92);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  width: 240px;
+  z-index: 999;
+  backdrop-filter: blur(10px);
+  display: none;
+}
+.zone-panel.visible { display: block; }
+.zone-panel h4 { color: var(--accent); font-size: 14px; margin-bottom: 10px; }
+.zone-stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(14,53,80,0.4);
+  color: var(--text-mid);
+}
+.zone-stat-row .val { color: var(--text-hi); }
+
+/* Leaflet custom */
+.leaflet-container { background: #020b14; }
+.leaflet-popup-content-wrapper {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--text-hi) !important;
+}
+.leaflet-popup-tip { background: var(--bg-card) !important; }
+.leaflet-popup-close-button { color: var(--text-mid) !important; }
+.popup-title { color: var(--accent); font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.popup-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; color: var(--text-mid); }
+.popup-row .pv { color: var(--text-hi); font-family: var(--mono); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🗺️ Live <span class="hl">Flood Intelligence</span> Map</h1>
+    <p class="page-sub">HYPERLOCAL 500m GRID · REAL-TIME RISK HEATMAP · EVACUATION ROUTING</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-ghost btn-sm" onclick="toggleLayer('heatmap')">🔥 Heatmap</button>
+    <button class="btn btn-ghost btn-sm" onclick="toggleLayer('routes')">🛣️ Routes</button>
+    <button class="btn btn-accent btn-sm" onclick="simulateUpdate()">⚡ Refresh Data</button>
+  </div>
+</div>
+
+<div class="map-controls">
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-outline btn-sm" onclick="filterRisk('all')">All Zones</button>
+    <button class="btn btn-sm" style="background:rgba(255,60,60,0.15);border:1px solid rgba(255,60,60,0.3);color:var(--danger);" onclick="filterRisk('critical')">🔴 Critical</button>
+    <button class="btn btn-sm" style="background:rgba(255,165,0,0.15);border:1px solid rgba(255,165,0,0.3);color:var(--warn);" onclick="filterRisk('high')">🟠 High</button>
+    <button class="btn btn-sm" style="background:rgba(0,232,122,0.12);border:1px solid rgba(0,232,122,0.25);color:var(--safe);" onclick="filterRisk('safe')">🟢 Safe</button>
+  </div>
+  <div class="map-legend">
+    <span><span class="legend-dot" style="background:#ff3c3c"></span>Critical</span>
+    <span><span class="legend-dot" style="background:#ffa500"></span>High</span>
+    <span><span class="legend-dot" style="background:#ffd700"></span>Moderate</span>
+    <span><span class="legend-dot" style="background:#00e87a"></span>Safe</span>
+    <span><span class="legend-dot" style="background:#00c8f0"></span>Route</span>
+  </div>
+</div>
+
+<div id="map-container">
+  <div id="flood-map"></div>
+  <div class="zone-panel" id="zone-panel">
+    <h4 id="panel-name">Zone Name</h4>
+    <div class="zone-stat-row"><span>Risk Score</span><span class="val" id="panel-risk">—</span></div>
+    <div class="zone-stat-row"><span>Rainfall</span><span class="val" id="panel-rain">—</span></div>
+    <div class="zone-stat-row"><span>Water Level</span><span class="val" id="panel-water">—</span></div>
+    <div class="zone-stat-row"><span>Elevation</span><span class="val" id="panel-elev">—</span></div>
+    <div class="zone-stat-row"><span>Drainage Cap.</span><span class="val" id="panel-drain">—</span></div>
+    <div style="margin-top:10px;">
+      <a id="panel-link" href="#" class="btn btn-accent btn-sm w-full" style="justify-content:center;">View Details →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const ZONES = {{ zones_json|safe }};
+const ROUTES = {{ routes_json|safe }};
+
+const RISK_COLORS = {
+  critical: '#ff3c3c',
+  high: '#ffa500',
+  moderate: '#ffd700',
+  safe: '#00e87a',
+};
+
+// Init map centered on Mumbai
+const map = L.map('flood-map', {
+  zoomControl: true,
+  attributionControl: false,
+}).setView([19.076, 72.877], 12);
+
+// Dark tile layer
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; CARTO'
+}).addTo(map);
+
+let markers = [];
+let routeLines = [];
+let heatmapOn = true;
+let routesOn = true;
+let currentFilter = 'all';
+
+function getRiskColor(zone) {
+  return RISK_COLORS[zone.risk_level] || '#00c8f0';
+}
+
+function createMarker(zone) {
+  const color = getRiskColor(zone);
+  const size = zone.risk_level === 'critical' ? 18 : zone.risk_level === 'high' ? 14 : 12;
+
+  const icon = L.divIcon({
+    html: `
+      <div style="
+        width:${size}px; height:${size}px;
+        background:${color};
+        border-radius:50%;
+        border:2px solid rgba(255,255,255,0.3);
+        box-shadow: 0 0 ${zone.risk_level === 'critical' ? 16 : 8}px ${color};
+        animation: ${zone.risk_level === 'critical' ? 'pulse-marker 1.5s ease-in-out infinite' : 'none'};
+      "></div>`,
+    className: '',
+    iconSize: [size, size],
+    iconAnchor: [size/2, size/2],
+  });
+
+  const popupHTML = `
+    <div class="popup-title">📍 ${zone.name}</div>
+    <div class="popup-row"><span>Risk Score</span><span class="pv">${zone.risk_score}/100</span></div>
+    <div class="popup-row"><span>Risk Level</span><span class="pv" style="color:${color}">${zone.risk_level.toUpperCase()}</span></div>
+    <div class="popup-row"><span>Rainfall</span><span class="pv">${zone.rainfall_mm} mm</span></div>
+    <div class="popup-row"><span>Water Level</span><span class="pv">${zone.water_level_cm} cm</span></div>
+    <div class="popup-row"><span>Elevation</span><span class="pv">${zone.elevation}m</span></div>
+    <div style="margin-top:10px;">
+      <a href="/zones/${zone.id}/" style="display:block;text-align:center;padding:6px;background:var(--accent);color:#020b14;border-radius:6px;font-weight:700;font-size:12px;text-decoration:none;">View Analytics →</a>
+    </div>`;
+
+  const m = L.marker([zone.lat, zone.lng], { icon })
+    .bindPopup(popupHTML, { maxWidth: 240 })
+    .on('click', () => showPanel(zone));
+
+  return m;
+}
+
+function showPanel(zone) {
+  const color = getRiskColor(zone);
+  document.getElementById('panel-name').textContent = '📍 ' + zone.name;
+  document.getElementById('panel-name').style.color = color;
+  document.getElementById('panel-risk').textContent = zone.risk_score + '/100';
+  document.getElementById('panel-risk').style.color = color;
+  document.getElementById('panel-rain').textContent = zone.rainfall_mm + ' mm';
+  document.getElementById('panel-water').textContent = zone.water_level_cm + ' cm';
+  document.getElementById('panel-elev').textContent = zone.elevation + 'm';
+  document.getElementById('panel-drain').textContent = zone.drainage_capacity + '%';
+  document.getElementById('panel-link').href = '/zones/' + zone.id + '/';
+  document.getElementById('zone-panel').classList.add('visible');
+}
+
+function renderMarkers() {
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  ZONES.forEach(z => {
+    if (currentFilter !== 'all' && z.risk_level !== currentFilter) return;
+    const m = createMarker(z);
+    m.addTo(map);
+    markers.push(m);
+  });
+}
+
+function renderRoutes() {
+  routeLines.forEach(l => map.removeLayer(l));
+  routeLines = [];
+  if (!routesOn) return;
+  ROUTES.forEach(r => {
+    if (r.route && r.route.coordinates) {
+      const coords = r.route.coordinates.map(c => [c[1], c[0]]);
+      const line = L.polyline(coords, {
+        color: '#00c8f0',
+        weight: 3,
+        opacity: 0.75,
+        dashArray: '8, 6',
+      }).bindTooltip(`🛣️ ${r.name} → ${r.destination} (~${r.minutes} min)`, { sticky: true });
+      line.addTo(map);
+      routeLines.push(line);
+    }
+  });
+}
+
+function filterRisk(level) {
+  currentFilter = level;
+  renderMarkers();
+}
+
+function toggleLayer(layer) {
+  if (layer === 'heatmap') { heatmapOn = !heatmapOn; renderMarkers(); }
+  if (layer === 'routes') { routesOn = !routesOn; renderRoutes(); }
+}
+
+async function simulateUpdate() {
+  try {
+    await fetch('/api/simulate/', { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } });
+    const res = await fetch('/api/zones/');
+    const data = await res.json();
+    data.zones.forEach(z => {
+      const idx = ZONES.findIndex(x => x.id === z.id);
+      if (idx !== -1) {
+        ZONES[idx] = { ...ZONES[idx], ...z };
+      }
+    });
+    renderMarkers();
+  } catch(e) { console.error(e); }
+}
+
+// CSS animation for pulsing markers
+const style = document.createElement('style');
+style.textContent = `@keyframes pulse-marker { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.4);opacity:0.8} }`;
+document.head.appendChild(style);
+
+// Init
+renderMarkers();
+renderRoutes();
+
+// Auto-refresh every 30s
+setInterval(simulateUpdate, 30000);
+</script>
+{% endblock %}

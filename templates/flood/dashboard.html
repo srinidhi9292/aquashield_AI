@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Flood Intelligence <span class="hl">Dashboard</span></h1>
+    <p class="page-sub">MUMBAI METRO REGION — HYPERLOCAL MONITORING ACTIVE</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-ghost btn-sm" onclick="simulateUpdate()">⚡ Simulate Sensor Update</button>
+    <a href="{% url 'predictor' %}" class="btn btn-outline btn-sm">🎯 Risk Predictor</a>
+    <a href="{% url 'flood_map' %}" class="btn btn-accent">🗺️ Live Map</a>
+  </div>
+</div>
+
+<!-- Quick Access: Predictor + Architecture -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
+  <a href="{% url 'predictor' %}" style="text-decoration:none;">
+    <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(135deg,rgba(0,200,240,0.08),rgba(0,200,240,0.03));border:1px solid rgba(0,200,240,0.25);border-radius:10px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='rgba(0,200,240,0.25)'">
+      <span style="font-size:28px;">🎯</span>
+      <div>
+        <div style="font-weight:700;font-size:14px;color:var(--accent);">AI Flood Risk Predictor</div>
+        <div style="font-size:11px;color:var(--text-lo);">Enter urban parameters → instant risk classification 🟢🟡🔴</div>
+      </div>
+      <span style="margin-left:auto;font-size:18px;color:var(--accent);">→</span>
+    </div>
+  </a>
+  <a href="{% url 'architecture' %}" style="text-decoration:none;">
+    <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(135deg,rgba(0,232,122,0.06),rgba(0,232,122,0.02));border:1px solid rgba(0,232,122,0.2);border-radius:10px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--safe)'" onmouseout="this.style.borderColor='rgba(0,232,122,0.2)'">
+      <span style="font-size:28px;">🏗️</span>
+      <div>
+        <div style="font-weight:700;font-size:14px;color:var(--safe);">System Architecture</div>
+        <div style="font-size:11px;color:var(--text-lo);">Data pipeline · Use cases · Limitations · Future scope</div>
+      </div>
+      <span style="margin-left:auto;font-size:18px;color:var(--safe);">→</span>
+    </div>
+  </a>
+</div>
+
+<!-- Alert Banner -->
+{% for zone in top_risk_zones %}{% if zone.risk_level == 'critical' %}
+<div class="alert-banner">
+  <span class="alert-icon">🚨</span>
+  <div class="alert-body">
+    <h4>CRITICAL FLOOD ALERT — {{ zone.name }}</h4>
+    <p>Risk Score: {{ zone.risk_score }}/100 · Rainfall: {{ zone.rainfall_mm }}mm · Water Level: {{ zone.water_level_cm }}cm · Immediate action required</p>
+  </div>
+  <div class="alert-actions">
+    <a href="{% url 'alerts' %}" class="btn btn-danger btn-sm">Send Alert</a>
+    <a href="{% url 'zone_detail' zone.id %}" class="btn btn-outline btn-sm">View Zone</a>
+  </div>
+</div>
+{% endif %}{% endfor %}
+
+<!-- KPI Row -->
+<div class="grid-4 stagger">
+  <div class="kpi-card critical slide-up">
+    <span class="kpi-icon">🚨</span>
+    <div class="kpi-value">{{ critical_zones }}</div>
+    <div class="kpi-label">Critical Zones</div>
+    <div class="kpi-sub">Immediate evacuation risk</div>
+  </div>
+  <div class="kpi-card high slide-up">
+    <span class="kpi-icon">⚠️</span>
+    <div class="kpi-value">{{ high_zones }}</div>
+    <div class="kpi-label">High Risk Zones</div>
+    <div class="kpi-sub">Active monitoring</div>
+  </div>
+  <div class="kpi-card safe slide-up">
+    <span class="kpi-icon">✅</span>
+    <div class="kpi-value">{{ safe_zones }}</div>
+    <div class="kpi-label">Safe Zones</div>
+    <div class="kpi-sub">No immediate risk</div>
+  </div>
+  <div class="kpi-card info slide-up">
+    <span class="kpi-icon">🧠</span>
+    <div class="kpi-value">{{ avg_risk }}%</div>
+    <div class="kpi-label">Avg Risk Score</div>
+    <div class="kpi-sub">AI ensemble model</div>
+  </div>
+</div>
+
+<!-- Charts + Top Risk -->
+<div class="grid-6-4 mt-20">
+  <!-- Rainfall Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">📡 Rainfall Intensity — Last 12 Hours</div>
+        <div class="card-label">mm/hr · Real-time sensor fusion</div>
+      </div>
+      <span class="risk-badge high">LIVE</span>
+    </div>
+    <canvas id="rainfallChart" height="200"></canvas>
+  </div>
+
+  <!-- Risk Donut -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">🔴 Zone Risk Distribution</div>
+        <div class="card-label">{{ total_zones }} total zones</div>
+      </div>
+    </div>
+    <canvas id="donutChart" height="190"></canvas>
+  </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="grid-2 mt-20">
+  <!-- Top Risk Zones -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🔥 Top Risk Zones (500m Grid)</div>
+      <a href="{% url 'flood_map' %}" class="btn btn-outline btn-sm">Map View</a>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Zone</th>
+          <th>Score</th>
+          <th>Rainfall</th>
+          <th>Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for zone in top_risk_zones %}
+        <tr>
+          <td><a href="{% url 'zone_detail' zone.id %}">{{ zone.name }}</a></td>
+          <td class="text-mono">
+            <span style="color:{% if zone.risk_score >= 75 %}var(--danger){% elif zone.risk_score >= 50 %}var(--warn){% else %}var(--safe){% endif %}">
+              {{ zone.risk_score }}
+            </span>
+          </td>
+          <td class="text-mono">{{ zone.rainfall_mm }}mm</td>
+          <td><span class="risk-badge {{ zone.risk_level }}">{{ zone.risk_level }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🕐 Recent Flood Reports</div>
+      <a href="{% url 'reports_list' %}" class="btn btn-outline btn-sm">All Reports</a>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Zone</th>
+          <th>Depth</th>
+          <th>AI Confidence</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in recent_reports %}
+        <tr>
+          <td>{{ r.zone.name|default:"Unknown" }}</td>
+          <td class="text-mono">{{ r.estimated_depth_cm|default:"—" }}cm</td>
+          <td class="text-mono">{{ r.ai_confidence|default:"—"|floatformat:0 }}%</td>
+          <td><span class="chip chip-{{ r.status }}">{{ r.status }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-lo text-sm">No reports yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Alerts -->
+<div class="card mt-20">
+  <div class="card-header">
+    <div class="card-title">🔔 Recent Alerts Dispatched</div>
+    <a href="{% url 'alerts' %}" class="btn btn-accent btn-sm">+ New Alert</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Zone</th><th>Type</th><th>Message</th><th>Recipients</th><th>Sent</th></tr>
+    </thead>
+    <tbody>
+      {% for a in recent_alerts %}
+      <tr>
+        <td>{{ a.zone.name }}</td>
+        <td><span class="risk-badge {% if a.alert_type == 'evacuation' %}critical{% elif a.alert_type == 'warning' %}high{% else %}safe{% endif %}">{{ a.alert_type }}</span></td>
+        <td class="text-sm">{{ a.message|truncatechars:60 }}</td>
+        <td class="text-mono">{{ a.recipients_count|floatformat:0 }}</td>
+        <td class="text-mono text-xs text-lo">{{ a.sent_at|timesince }} ago</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-lo text-sm">No alerts dispatched</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const LABELS = {{ rain_labels|safe }};
+const RAIN   = {{ rain_data|safe }};
+
+// Rainfall chart
+new Chart(document.getElementById('rainfallChart'), {
+  type: 'line',
+  data: {
+    labels: LABELS,
+    datasets: [{
+      label: 'Rainfall (mm)',
+      data: RAIN,
+      borderColor: '#00c8f0',
+      backgroundColor: 'rgba(0,200,240,0.08)',
+      borderWidth: 2,
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: '#00c8f0',
+      pointRadius: 3,
+      pointHoverRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#071828',
+        borderColor: '#0e3550',
+        borderWidth: 1,
+        titleColor: '#00c8f0',
+        bodyColor: '#7db8d4',
+      }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(14,53,80,0.5)' }, ticks: { color: '#3a6e8a', font: { family: 'Share Tech Mono', size: 10 } } },
+      y: { grid: { color: 'rgba(14,53,80,0.5)' }, ticks: { color: '#3a6e8a', font: { family: 'Share Tech Mono', size: 10 } } }
+    }
+  }
+});
+
+// Donut
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Critical', 'High', 'Moderate', 'Safe'],
+    datasets: [{
+      data: [{{ critical_zones }}, {{ high_zones }}, {{ moderate_zones }}, {{ safe_zones }}],
+      backgroundColor: ['#ff3c3c', '#ffa500', '#ffd700', '#00e87a'],
+      borderColor: '#040f1c',
+      borderWidth: 3,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '70%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#7db8d4', font: { family: 'Share Tech Mono', size: 11 }, padding: 14 }
+      },
+      tooltip: {
+        backgroundColor: '#071828',
+        borderColor: '#0e3550',
+        borderWidth: 1,
+        titleColor: '#00c8f0',
+        bodyColor: '#7db8d4',
+      }
+    }
+  }
+});
+
+// Simulate real-time update
+async function simulateUpdate() {
+  const btn = event.target;
+  btn.textContent = '⏳ Updating...';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/simulate/', { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } });
+    const data = await res.json();
+    btn.textContent = '✅ Updated!';
+    setTimeout(() => location.reload(), 800);
+  } catch(e) {
+    btn.textContent = '⚡ Simulate Sensor Update';
+    btn.disabled = false;
+  }
+}
+</script>
+{% endblock %}
